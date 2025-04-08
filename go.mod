@@ -18,8 +18,8 @@ require (
 	k8s.io/apimachinery v0.32.3
 	k8s.io/cli-runtime v0.31.4
 	k8s.io/client-go v0.32.3
-	k8s.io/code-generator v0.31.4
-	k8s.io/gengo/v2 v2.0.0-20240826214909-a7b603a56eb7
+	k8s.io/code-generator v0.32.3
+	k8s.io/gengo/v2 v2.0.0-20240911193312-2b36238f13e9
 	k8s.io/klog/v2 v2.130.1
 	k8s.io/utils v0.0.0-20241210054802-24370beab758
 	sigs.k8s.io/release-utils v0.11.1
