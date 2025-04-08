@@ -44,4 +44,4 @@ jobs:
         file: 'generator/Dockerfile'
         push: true
         tags: |
-            740395098545.dkr.ecr.us-east-1.amazonaws.com/nudgebee-agent:${{ env.tag }}
+            740395098545.dkr.ecr.us-east-1.amazonaws.com/kubepug:${{ env.tag }}
