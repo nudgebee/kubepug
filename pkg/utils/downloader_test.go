@@ -1,4 +1,4 @@
-package utils //nolint:revive
+package utils //nolint:golint,gci
 
 import (
 	"net/http"
