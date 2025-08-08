@@ -94,7 +94,6 @@ linters:
       - linters:
           - dupl
           - gocritic
-          - golint
         path: fake_.*\.go
     paths:
       - generator/*
