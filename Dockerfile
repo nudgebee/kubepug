@@ -1,4 +1,4 @@
-FROM golang:1.23-alpine as build-stage
+FROM golang:1.24-alpine AS build-stage
 
 # Set destination for COPY
 WORKDIR /app
