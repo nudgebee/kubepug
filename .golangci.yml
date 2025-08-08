@@ -95,6 +95,10 @@ linters:
           - dupl
           - gocritic
         path: fake_.*\.go
+      - linters:
+          - revive
+        path: pkg/utils/.*\.go
+        text: "var-naming: avoid meaningless package names"
     paths:
       - generator/*
       - generator/deprecations/*
