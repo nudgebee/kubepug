@@ -1,4 +1,4 @@
-package utils //nolint:golint,gci
+package utils
 
 import (
 	"strings"
