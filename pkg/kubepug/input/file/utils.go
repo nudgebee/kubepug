@@ -3,6 +3,7 @@ package fileinput
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/kubepug/kubepug/pkg/results"
 	log "github.com/sirupsen/logrus"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"sigs.k8s.io/yaml"
 )
@@ -19,8 +21,9 @@ type FileStruct struct {
 	Kind       string `yaml:"kind"`
 	APIVersion string `yaml:"apiVersion"`
 	Metadata   struct {
-		Name      string `yaml:"name"`
-		Namespace string `yaml:"namespace"`
+		Name        string            `yaml:"name"`
+		Namespace   string            `yaml:"namespace"`
+		Annotations map[string]string `yaml:"annotations,omitempty"`
 	} `yaml:"metadata"`
 	Items []FileStruct `yaml:"items,omitempty"`
 }
@@ -28,6 +31,8 @@ type FileStruct struct {
 // FileItems is a map which key is the Group/Version/Kind from K8s and value are the items found in
 // the input files
 type FileItems map[string][]results.Item
+
+const lastAppliedConfigAnnotation = "kubectl.kubernetes.io/last-applied-configuration"
 
 // GetFileItems converts a bunch of input files into a map of Items
 func GetFileItems(location string) (fileItems FileItems, err error) {
@@ -138,10 +143,72 @@ func (fileItems FileItems) addObject(obj *FileStruct, location string) {
 		Scope:      "OBJECT",
 	}
 
+	// Add current API version objects
 	if items, ok := fileItems[objIndex]; !ok {
 		fileItems[objIndex] = []results.Item{item}
 	} else {
 		items = append(items, item)
 		fileItems[objIndex] = items
 	}
+
+	// Also check for last-applied-configuration annotation
+	if obj.Metadata.Annotations != nil {
+		if lastAppliedConfig, exists := obj.Metadata.Annotations[lastAppliedConfigAnnotation]; exists && lastAppliedConfig != "" {
+			lastAppliedGroup, lastAppliedVersion, lastAppliedKind, found := extractLastAppliedConfigFromString(lastAppliedConfig)
+			if found {
+				// Only add if different from current API version
+				if lastAppliedGroup != group || lastAppliedVersion != version || lastAppliedKind != obj.Kind {
+					var lastAppliedObjIndex string
+					if lastAppliedGroup != "" {
+						lastAppliedObjIndex = fmt.Sprintf("%s/%s/%s", lastAppliedGroup, lastAppliedVersion, lastAppliedKind)
+					} else {
+						lastAppliedObjIndex = fmt.Sprintf("%s/%s", lastAppliedVersion, lastAppliedKind)
+					}
+
+					lastAppliedItem := results.Item{
+						ObjectName: obj.Metadata.Name,
+						Namespace:  obj.Metadata.Namespace,
+						Location:   fmt.Sprintf("%s (from last-applied-configuration)", location),
+						Scope:      "OBJECT",
+					}
+
+					if lastAppliedItems, ok := fileItems[lastAppliedObjIndex]; !ok {
+						fileItems[lastAppliedObjIndex] = []results.Item{lastAppliedItem}
+					} else {
+						lastAppliedItems = append(lastAppliedItems, lastAppliedItem)
+						fileItems[lastAppliedObjIndex] = lastAppliedItems
+					}
+				}
+			}
+		}
+	}
+}
+
+// extractLastAppliedConfigFromString parses the last-applied-configuration JSON string
+func extractLastAppliedConfigFromString(configJSON string) (group, version, kind string, found bool) {
+	var config map[string]interface{}
+	if err := json.Unmarshal([]byte(configJSON), &config); err != nil {
+		log.Debugf("failed to parse last-applied-configuration JSON: %v", err)
+		return "", "", "", false
+	}
+
+	// Extract apiVersion and kind
+	apiVersion, ok := config["apiVersion"].(string)
+	if !ok {
+		return "", "", "", false
+	}
+
+	configKind, ok := config["kind"].(string)
+	if !ok {
+		return "", "", "", false
+	}
+
+	// Parse the apiVersion into group and version
+	gv, err := schema.ParseGroupVersion(apiVersion)
+	if err != nil {
+		log.Debugf("failed to parse apiVersion %s: %v", apiVersion, err)
+		return "", "", "", false
+	}
+
+	return gv.Group, gv.Version, configKind, true
 }
