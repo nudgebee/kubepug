@@ -52,8 +52,13 @@ var apisvcgvr = schema.GroupVersionResource{
 
 func (f *K8sInput) IgnoreAPIService() error {
 	apisvcList, err := f.Client.Resource(apisvcgvr).List(context.TODO(), metav1.ListOptions{})
-	if err != nil && !apierrors.IsNotFound(err) {
+	if err != nil && !apierrors.IsNotFound(err) && !apierrors.IsForbidden(err) {
 		return fmt.Errorf("failed to get apiservices: %w", err)
+	}
+
+	if apierrors.IsForbidden(err) {
+		logrus.Debugf("Skipping apiservices due to insufficient permissions: %v", err)
+		return nil
 	}
 
 	for _, d := range apisvcList.Items {
@@ -180,6 +185,11 @@ func getResources(dynClient dynamic.Interface, group, version, resource string) 
 		return make([]results.Item, 0), nil
 	}
 
+	if apierrors.IsForbidden(err) {
+		logrus.Debugf("Skipping %s/%s/%s due to insufficient permissions: %v", group, version, resource, err)
+		return make([]results.Item, 0), nil
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to List objects of type %s/%s/%s. \nError: %v", group, version, resource, err)
 	}
@@ -194,6 +204,11 @@ func getResourcesWithRawObjects(dynClient dynamic.Interface, group, version, res
 	gvr := schema.GroupVersionResource{Group: group, Version: version, Resource: resource}
 	list, err := dynClient.Resource(gvr).List(context.TODO(), metav1.ListOptions{})
 	if apierrors.IsNotFound(err) || apierrors.IsMethodNotSupported(err) {
+		return make([]results.Item, 0), make([]unstructured.Unstructured, 0), nil
+	}
+
+	if apierrors.IsForbidden(err) {
+		logrus.Debugf("Skipping %s/%s/%s due to insufficient permissions: %v", group, version, resource, err)
 		return make([]results.Item, 0), make([]unstructured.Unstructured, 0), nil
 	}
 
