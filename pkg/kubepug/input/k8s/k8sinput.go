@@ -2,7 +2,9 @@ package k8sinput
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/cli-runtime/pkg/genericclioptions"
@@ -50,8 +52,13 @@ var apisvcgvr = schema.GroupVersionResource{
 
 func (f *K8sInput) IgnoreAPIService() error {
 	apisvcList, err := f.Client.Resource(apisvcgvr).List(context.TODO(), metav1.ListOptions{})
-	if err != nil && !apierrors.IsNotFound(err) {
+	if err != nil && !apierrors.IsNotFound(err) && !apierrors.IsForbidden(err) {
 		return fmt.Errorf("failed to get apiservices: %w", err)
+	}
+
+	if apierrors.IsForbidden(err) {
+		logrus.Debugf("Skipping apiservices due to insufficient permissions: %v", err)
+		return nil
 	}
 
 	for _, d := range apisvcList.Items {
@@ -134,11 +141,7 @@ func (f *K8sInput) getResourceDeprecation(resources *metav1.APIResourceList) (de
 			}
 		}
 
-		if apiResult.DeprecationVersion == "" && apiResult.DeletedVersion == "" {
-			continue
-		}
-
-		items, err := getResources(f.Client, gv.Group, gv.Version, resources.APIResources[i].Name)
+		items, rawObjects, err := getResourcesWithRawObjects(f.Client, gv.Group, gv.Version, resources.APIResources[i].Name)
 		if err != nil {
 			return deprecated, deleted, err
 		}
@@ -147,19 +150,30 @@ func (f *K8sInput) getResourceDeprecation(resources *metav1.APIResourceList) (de
 			continue
 		}
 
-		result := results.CreateItem(gv.Group, gv.Version, resources.APIResources[i].Kind, items)
-		result.Description = apiResult.Description
-		if apiResult.Replacement != nil {
-			result.Replacement = apiResult.Replacement
+		// Check if current API is deprecated/deleted
+		if apiResult.DeprecationVersion != "" || apiResult.DeletedVersion != "" {
+			result := results.CreateItem(gv.Group, gv.Version, resources.APIResources[i].Kind, items)
+			result.Description = apiResult.Description
+			if apiResult.Replacement != nil {
+				result.Replacement = apiResult.Replacement
+			}
+
+			result.K8sVersion = apiResult.DeprecationVersion
+			if apiResult.DeletedVersion != "" {
+				result.K8sVersion = apiResult.DeletedVersion
+				deleted = append(deleted, result)
+			} else {
+				deprecated = append(deprecated, result)
+			}
 		}
 
-		result.K8sVersion = apiResult.DeprecationVersion
-		if apiResult.DeletedVersion != "" {
-			result.K8sVersion = apiResult.DeletedVersion
-			deleted = append(deleted, result)
-			continue
+		// Always check last applied configuration for deprecated APIs (regardless of current API status)
+		lastAppliedDeprecated, lastAppliedDeleted, err := f.checkLastAppliedConfigDeprecation(rawObjects)
+		if err != nil {
+			return deprecated, deleted, err
 		}
-		deprecated = append(deprecated, result)
+		deprecated = append(deprecated, lastAppliedDeprecated...)
+		deleted = append(deleted, lastAppliedDeleted...)
 	}
 	return deprecated, deleted, nil
 }
@@ -171,6 +185,11 @@ func getResources(dynClient dynamic.Interface, group, version, resource string) 
 		return make([]results.Item, 0), nil
 	}
 
+	if apierrors.IsForbidden(err) {
+		logrus.Debugf("Skipping %s/%s/%s due to insufficient permissions: %v", group, version, resource, err)
+		return make([]results.Item, 0), nil
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to List objects of type %s/%s/%s. \nError: %v", group, version, resource, err)
 	}
@@ -178,6 +197,151 @@ func getResources(dynClient dynamic.Interface, group, version, resource string) 
 	items := results.ListObjects(list.Items)
 
 	return items, nil
+}
+
+// getResourcesWithRawObjects returns both processed results.Item and raw unstructured objects
+func getResourcesWithRawObjects(dynClient dynamic.Interface, group, version, resource string) ([]results.Item, []unstructured.Unstructured, error) {
+	gvr := schema.GroupVersionResource{Group: group, Version: version, Resource: resource}
+	list, err := dynClient.Resource(gvr).List(context.TODO(), metav1.ListOptions{})
+	if apierrors.IsNotFound(err) || apierrors.IsMethodNotSupported(err) {
+		return make([]results.Item, 0), make([]unstructured.Unstructured, 0), nil
+	}
+
+	if apierrors.IsForbidden(err) {
+		logrus.Debugf("Skipping %s/%s/%s due to insufficient permissions: %v", group, version, resource, err)
+		return make([]results.Item, 0), make([]unstructured.Unstructured, 0), nil
+	}
+
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to List objects of type %s/%s/%s. \nError: %v", group, version, resource, err)
+	}
+
+	items := results.ListObjects(list.Items)
+
+	return items, list.Items, nil
+}
+
+const lastAppliedConfigAnnotation = "kubectl.kubernetes.io/last-applied-configuration"
+
+// extractLastAppliedConfig extracts and parses the last-applied-configuration annotation
+// from a Kubernetes object, returning the API version information if different from current
+func extractLastAppliedConfig(obj unstructured.Unstructured) (group, version, kind string, found bool) {
+	annotations := obj.GetAnnotations()
+	if annotations == nil {
+		return "", "", "", false
+	}
+
+	lastAppliedConfig, exists := annotations[lastAppliedConfigAnnotation]
+	if !exists || lastAppliedConfig == "" {
+		return "", "", "", false
+	}
+
+	// Parse the JSON annotation
+	var config map[string]interface{}
+	if err := json.Unmarshal([]byte(lastAppliedConfig), &config); err != nil {
+		logrus.Debugf("failed to parse last-applied-configuration for %s/%s: %v", obj.GetNamespace(), obj.GetName(), err)
+		return "", "", "", false
+	}
+
+	// Extract apiVersion and kind
+	apiVersion, ok := config["apiVersion"].(string)
+	if !ok {
+		return "", "", "", false
+	}
+
+	configKind, ok := config["kind"].(string)
+	if !ok {
+		return "", "", "", false
+	}
+
+	// Parse the apiVersion into group and version
+	gv, err := schema.ParseGroupVersion(apiVersion)
+	if err != nil {
+		logrus.Debugf("failed to parse apiVersion %s: %v", apiVersion, err)
+		return "", "", "", false
+	}
+
+	return gv.Group, gv.Version, configKind, true
+}
+
+// checkLastAppliedConfigDeprecation checks if the last applied configuration uses deprecated APIs
+func (f *K8sInput) checkLastAppliedConfigDeprecation(items []unstructured.Unstructured) (deprecated, deleted []results.ResultItem, err error) {
+	// Group objects by their last applied API version
+	lastAppliedAPIs := make(map[string][]results.Item)
+
+	for _, obj := range items {
+		group, version, kind, found := extractLastAppliedConfig(obj)
+		if !found {
+			continue
+		}
+
+		// Check if the last applied API differs from current API
+		currentGroup := obj.GetObjectKind().GroupVersionKind().Group
+		currentVersion := obj.GetObjectKind().GroupVersionKind().Version
+		currentKind := obj.GetObjectKind().GroupVersionKind().Kind
+
+		// If they're the same, skip (already checked by regular logic)
+		if group == currentGroup && version == currentVersion && kind == currentKind {
+			continue
+		}
+
+		// Create a key for grouping
+		key := fmt.Sprintf("%s/%s/%s", group, version, kind)
+
+		name := obj.GetName()
+		namespace := obj.GetNamespace()
+		var item results.Item
+		if namespace != "" {
+			item = results.Item{Scope: "OBJECT", ObjectName: name, Namespace: namespace}
+		} else {
+			item = results.Item{Scope: "GLOBAL", ObjectName: name}
+		}
+
+		lastAppliedAPIs[key] = append(lastAppliedAPIs[key], item)
+	}
+
+	// Check each unique last applied API for deprecation
+	for key, objItems := range lastAppliedAPIs {
+		gvkParts := strings.Split(key, "/")
+		if len(gvkParts) != 3 {
+			continue
+		}
+
+		group, version, kind := gvkParts[0], gvkParts[1], gvkParts[2]
+
+		if !utils.ShouldParse(group, f.IgnoreExactGroup, f.IncludePrefixGroup) {
+			continue
+		}
+
+		apiDef, err := f.Store.GetAPIDefinition(context.Background(), group, version, kind)
+		if err != nil {
+			if !errors.IsErrAPINotFound(err) {
+				return deprecated, deleted, err
+			}
+			continue
+		}
+
+		if apiDef.DeprecationVersion == "" && apiDef.DeletedVersion == "" {
+			continue
+		}
+
+		result := results.CreateItem(group, version, kind, objItems)
+		result.Description = fmt.Sprintf("(Found in last-applied-configuration) %s", apiDef.Description)
+
+		if apiDef.Replacement != nil {
+			result.Replacement = apiDef.Replacement
+		}
+
+		result.K8sVersion = apiDef.DeprecationVersion
+		if apiDef.DeletedVersion != "" {
+			result.K8sVersion = apiDef.DeletedVersion
+			deleted = append(deleted, result)
+		} else {
+			deprecated = append(deprecated, result)
+		}
+	}
+
+	return deprecated, deleted, nil
 }
 
 // Before checking for the API, we need to verify if it already have a proper replacement on the server.
