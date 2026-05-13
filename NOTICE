@@ -1,0 +1,15 @@
+kubepug — Nudgebee fork
+Copyright 2024-2026 Nudgebee, Inc.
+
+This product includes software originally developed at
+https://github.com/kubepug/kubepug by Rafael "Rikatz" Fonseca and
+contributors, licensed under the Apache License, Version 2.0.
+
+Modifications by Nudgebee, Inc.:
+  - Graceful permission handling: skip API groups and resources when
+    the caller lacks list permission instead of aborting.
+  - Detection of deprecated APIs via the
+    kubectl.kubernetes.io/last-applied-configuration annotation.
+  - Container image distribution via ghcr.io/nudgebee/kubepug.
+
+The upstream NOTICE (where present) is preserved alongside this file.

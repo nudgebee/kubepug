@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Upstream kubepug issues
+    url: https://github.com/kubepug/kubepug/issues
+    about: For bugs not specific to this Nudgebee fork, consider reporting upstream first.
+  - name: Security vulnerability
+    url: https://github.com/nudgebee/kubepug/security/policy
+    about: Report security issues privately per SECURITY.md.
