@@ -29,6 +29,8 @@ jobs:
         run: make test
 
       - name: Upload coverage reports to Codecov
+        # Skip on PRs from forks where CODECOV_TOKEN isn't available.
+        if: github.repository == 'nudgebee/kubepug' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: codecov/codecov-action@v6
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
