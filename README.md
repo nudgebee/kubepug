@@ -1,16 +1,21 @@
-# Deprecations  AKA KubePug - Pre UpGrade (Checker)
-[![Build Status](https://github.com/kubepug/kubepug/actions/workflows/ci.yaml/badge.svg)](https://github.com/kubepug/kubepug/actions/workflows/ci.yaml)
-[![codecov](https://codecov.io/github/rikatz/kubepug/graph/badge.svg?token=BIAQ7JIYD1)](https://codecov.io/github/rikatz/kubepug)
-[![Go Report Card](https://goreportcard.com/badge/github.com/kubepug/kubepug)](https://goreportcard.com/report/github.com/kubepug/kubepug)
-[![kubepug](https://snapcraft.io/kubepug/badge.svg)](https://snapcraft.io/kubepug)
+# kubepug — Nudgebee fork
 
+[![Build Status](https://github.com/nudgebee/kubepug/actions/workflows/ci.yaml/badge.svg)](https://github.com/nudgebee/kubepug/actions/workflows/ci.yaml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/kubepug/kubepug)](https://goreportcard.com/report/github.com/kubepug/kubepug)
+
+> This is the [Nudgebee](https://nudgebee.com) fork of [kubepug/kubepug](https://github.com/kubepug/kubepug). It tracks upstream and adds fixes useful when running kubepug in restricted-RBAC and GitOps environments:
+>
+> - **Graceful permission handling** — when the caller lacks `list` permission on an API group or resource, that resource is skipped instead of aborting the entire scan.
+> - **`last-applied-configuration` detection** — also inspects the `kubectl.kubernetes.io/last-applied-configuration` annotation, so deprecated APIs are caught even when the live object has been upgraded to a newer version since.
+>
+> The Go module path remains `github.com/kubepug/kubepug` so patches can be cherry-picked between upstream and this fork. To use *this fork* specifically, pull the container image from `ghcr.io/nudgebee/kubepug` or download a binary from this repo's [Releases](https://github.com/nudgebee/kubepug/releases). `kubectl krew install deprecations` and `go install github.com/kubepug/kubepug@latest` install **upstream**, not this fork.
 
 ![Kubepug](assets/kubepug.png)
 
-KubePug/Deprecations is intended to be a kubectl plugin, which:
+kubepug is a kubectl plugin which:
 
 * Downloads a generated data.json file containing API deprecation information for a specified release of Kubernetes
-* Scans a running Kubernetes cluster to determine if any objects will be affected by deprication
+* Scans a running Kubernetes cluster to determine if any objects will be affected by deprecation
 * Displays affected objects to the user
 
 ## Features
@@ -20,9 +25,19 @@ KubePug/Deprecations is intended to be a kubectl plugin, which:
 * Provides the replacement API that should be used
 * Informs the version that the API was deprecated or deleted, based on the target cluster version
 
-## How to use it as a krew plugin
+## Install (Nudgebee fork)
 
-Just run `kubectl krew install deprecations`
+**Container image:**
+
+```console
+docker pull ghcr.io/nudgebee/kubepug:latest
+```
+
+**Binary:** download from the [Releases](https://github.com/nudgebee/kubepug/releases/latest) page.
+
+## How to use it as a krew plugin (upstream)
+
+Just run `kubectl krew install deprecations` (this installs upstream, not this fork).
 
 ## How to use it with Helm
 
@@ -36,7 +51,7 @@ Change the arguments in kubepug program (and Helm template!) as desired!
 
 ## How to Use it as a standalone program
 
-Download the correct version from [Releases](https://github.com/kubepug/kubepug/releases/latest) page.
+Download the correct version from the [Releases](https://github.com/nudgebee/kubepug/releases/latest) page.
 
 After that, the command can be used just as kubectl, but with the following flags:
 
@@ -61,10 +76,11 @@ Flags:
   -v, --verbosity string         Log level: debug, info, warn, error, fatal, panic (default "warning")
 ```
 
-#### Alternatively you can install using go install
+#### Alternatively you can install using go install (upstream)
 ```
 $ go install github.com/kubepug/kubepug@latest
 ```
+> Note: this installs the upstream build, not this fork. The fork is distributed via container image (`ghcr.io/nudgebee/kubepug`) and release binaries.
 
 ### Checking a Kubernetes Cluster
 
@@ -122,7 +138,7 @@ Steps to follow:
 1. Clone/Download this repository, and build the container on `generator/` directory
 
 ```console
-git clone https://github.com/kubepug/kubepug
+git clone https://github.com/nudgebee/kubepug
 docker build -t generator -f generator/Dockerfile generator
 ```
 

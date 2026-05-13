@@ -3,7 +3,7 @@ GIT_HASH ?= $(shell git rev-parse HEAD)
 
 PKG=sigs.k8s.io/release-utils/version
 LDFLAGS=-X $(PKG).gitVersion=$(GIT_VERSION)
-KO_PREFIX ?= ghcr.io/kubepug
+KO_PREFIX ?= ghcr.io/nudgebee
 
 LOCALBIN ?= $(shell pwd)/bin
 $(LOCALBIN):
@@ -29,7 +29,7 @@ ko:
 	LDFLAGS="$(LDFLAGS)" GIT_HASH=$(GIT_HASH) GIT_VERSION=$(GIT_VERSION) \
 	KO_DOCKER_REPO=${KO_PREFIX}/kubepug ko publish --bare --tags latest --tags $(GIT_VERSION) \
 		--platform=all --image-refs kubepugImagerefs \
-		github.com/kubepug/kubepug
+		.
 
 .PHONY: release
 release:
