@@ -50,43 +50,37 @@ builds:
 
 signs:
   - id: checksum
-    signature: "${artifact}.sig"
-    certificate: "${artifact}.pem"
     cmd: cosign
+    signature: "${artifact}.bundle"
     args:
-      [
-        "sign-blob",
-        "--output-signature",
-        "${artifact}.sig",
-        "--output-certificate",
-        "${artifact}.pem",
-        "${artifact}",
-      ]
+      - "sign-blob"
+      - "--bundle=${artifact}.bundle"
+      - "--yes"
+      - "${artifact}"
     artifacts: checksum
+    output: true
   - id: packages
-    signature: "${artifact}.sig"
-    certificate: "${artifact}.pem"
     cmd: cosign
+    signature: "${artifact}.bundle"
     args:
-      [
-        "sign-blob",
-        "--output-signature",
-        "${artifact}.sig",
-        "--output-certificate",
-        "${artifact}.pem",
-        "${artifact}",
-      ]
+      - "sign-blob"
+      - "--bundle=${artifact}.bundle"
+      - "--yes"
+      - "${artifact}"
     artifacts: archive
+    output: true
 
 archives:
   - id: kubepug
-    builds:
+    ids:
       - kubepug
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
-    format: tar.gz
+    formats:
+      - tar.gz
     format_overrides:
       - goos: windows
-        format: zip
+        formats:
+          - zip
 
 changelog:
   use: github-native
