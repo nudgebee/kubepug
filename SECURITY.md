@@ -20,8 +20,7 @@ Binaries and container images from this fork are signed with [cosign](https://gi
 
 ```
 cosign verify-blob \
-  --certificate kubepug_<os>_<arch>.tar.gz.pem \
-  --signature kubepug_<os>_<arch>.tar.gz.sig \
+  --bundle kubepug_<os>_<arch>.tar.gz.bundle \
   --certificate-identity-regexp 'https://github.com/nudgebee/kubepug/.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   kubepug_<os>_<arch>.tar.gz
