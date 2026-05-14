@@ -10,7 +10,10 @@ before:
     - /bin/bash -c 'if [ -n "$(git --no-pager diff --exit-code go.mod go.sum)" ]; then exit 1; fi'
 
 gomod:
-  proxy: true
+  # proxy: true would resolve the module via the Go proxy, but this fork
+  # keeps the upstream module path (github.com/kubepug/kubepug) so the
+  # proxy lookup hits upstream's repo, not ours. Build from local source.
+  proxy: false
 
 builds:
   - id: kubepug
