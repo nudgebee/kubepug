@@ -1,4 +1,4 @@
-site_name: Kubepug - Kubernetes PreUpgrade API Deprecation checker
+site_name: kubepug — Nudgebee fork
 repo_url: "https://github.com/nudgebee/kubepug"
 plugins:
   - search
