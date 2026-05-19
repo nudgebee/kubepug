@@ -14,7 +14,7 @@ Deleted APIs:
 	 APIs REMOVED FROM THE CURRENT VERSION AND SHOULD BE MIGRATED IMMEDIATELY!!
 PodSecurityPolicy found in policy/v1beta1
 	 ├─ Deleted at: 1.25
-	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container.Deprecated in 1.21.
+	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container. Deprecated in 1.21.
 		-> OBJECT: restrictive namespace: default
 ```
 
@@ -32,7 +32,7 @@ RESULTS:
 Deprecated APIs:
 PodSecurityPolicy found in policy/v1beta1
 	 ├─ Deprecated at: 1.21
-	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container.Deprecated in 1.21.
+	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container. Deprecated in 1.21.
 		-> OBJECT: restrictive namespace: default
 ```
 
@@ -50,7 +50,7 @@ RESULTS:
 Deprecated APIs:
 PodSecurityPolicy found in policy/v1beta1
 	 ├─ Deprecated at: 1.21
-	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container.Deprecated in 1.21.
+	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container. Deprecated in 1.21.
 		-> OBJECT: restrictive namespace: default location: ./manifests/psp1.yaml
 
 Deleted APIs:
