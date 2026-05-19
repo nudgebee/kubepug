@@ -93,7 +93,7 @@ RESULTS:
 Deprecated APIs:
 PodSecurityPolicy found in policy/v1beta1
 	 ├─ Deprecated at: 1.21
-	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Contextthat will be applied to a pod and container.Deprecated in 1.21.
+	 ├─ PodSecurityPolicy governs the ability to make requests that affect the Security Context that will be applied to a pod and container. Deprecated in 1.21.
 		-> OBJECT: restrictive namespace: default
 
 Deleted APIs:
