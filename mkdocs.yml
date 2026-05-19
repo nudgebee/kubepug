@@ -1,6 +1,5 @@
-site_name: Kubepug - Kubernetes PreUpgrade API Deprecation checker
-site_url: "https://kubepug.xyz"
-repo_url: "https://github.com/kubepug/kubepug"
+site_name: kubepug — Nudgebee fork
+repo_url: "https://github.com/nudgebee/kubepug"
 plugins:
   - search
 extra_css:
@@ -8,12 +7,6 @@ extra_css:
 extra_javascript:
   - https://unpkg.com/tabulator-tables@5.5.0/dist/js/tabulator.min.js
   - javascripts/tables.js
-extra:
-  social:
-    - icon: fontawesome/brands/twitter
-      link: https://twitter.com/rpkatz
-    - icon: fontawesome/brands/mastodon
-      link: https://fosstodon.org/@rkatz
 markdown_extensions:
   - admonition
   - tables
