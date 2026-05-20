@@ -20,19 +20,6 @@ as a krew plugin with the following command:
 kubectl krew install deprecations
 ```
 
-## Snap
-Kubepug can be installed with snap using the following command:
-
-```
-sudo snap install kubepug
-```
-
-If you want to install the development version, just use:
-
-```
-sudo snap install kubepug --edge
-```
-
 ## Getting the binary
 Kubepug is compiled as a binary for various Operational Systems and architectures. 
 
