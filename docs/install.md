@@ -12,14 +12,6 @@ Kubepug can be installed in some different ways:
     open an issue on the [github project](https://github.com/nudgebee/kubepug) asking for the new method.
     No promises! But we will do our best to support it!
 
-## Krew plugin
-Krew is a Kubernetes / kubectl plugin manager. Kubepug can be installed 
-as a krew plugin with the following command:
-
-```
-kubectl krew install deprecations
-```
-
 ## Getting the binary
 Kubepug is compiled as a binary for various Operational Systems and architectures. 
 
