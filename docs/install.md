@@ -12,45 +12,13 @@ Kubepug can be installed in some different ways:
     open an issue on the [github project](https://github.com/nudgebee/kubepug) asking for the new method.
     No promises! But we will do our best to support it!
 
-## Krew plugin
-Krew is a Kubernetes / kubectl plugin manager. Kubepug can be installed 
-as a krew plugin with the following command:
+## Container image
 
 ```
-kubectl krew install deprecations
+docker pull ghcr.io/nudgebee/kubepug:latest
 ```
 
 ## Getting the binary
 Kubepug is compiled as a binary for various Operational Systems and architectures. 
 
 You can get the latest release from [the Release page](https://github.com/nudgebee/kubepug/releases/latest)
-
-## Github Action
-Kubepug can be used as a Github Action with the following definition:
-
-```yaml
-name: Sample CI Workflow
-# This workflow is triggered on pushes to the repository.
-on: [push]
-env:
-  HELM_VERSION: "v3.9.0"
-  K8S_TARGET_VERSION: "v1.22.0"
-
-jobs:
- api-deprecations-test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check-out repo
-        uses: actions/checkout@v2
-
-      - uses: azure/setup-helm@v1
-        with:
-          version: $HELM_VERSION
-        id: install
-
-      - uses: cpanato/kubepug-installer@v1.0.0
-
-      - name: Run Kubepug with your Helm Charts Repository
-        run: |
-          find charts -mindepth 1 -maxdepth 1 -type d | xargs -t -n1 -I% /bin/bash -c 'helm template % --api-versions ${K8S_TARGET_VERSION} | kubepug --error-on-deprecated --error-on-deleted --k8s-version ${K8S_TARGET_VERSION} --input-file /dev/stdin'
-```

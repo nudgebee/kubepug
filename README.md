@@ -44,7 +44,7 @@ Just run `kubectl krew install deprecations` (this installs upstream, not this f
 If you want to verify the generated manifests by Helm, you can run the program as following:
 
 ```console
-helm template -f values.yaml .0 | kubepug --k8s-version v1.22.0 --input-file=-
+helm template -f values.yaml . | kubepug --k8s-version v1.22.0 --input-file=-
 ```
 
 Change the arguments in kubepug program (and Helm template!) as desired!
@@ -158,35 +158,6 @@ docker run -e VERSION=master generator > data.json
 
 ```console
 kubepug --k8s-version=v1.22 --database=location/of/your/data.json
-```
-
-### Example of Usage in CI with Github Actions
-
-```yaml
-name: Sample CI Workflow
-# This workflow is triggered on pushes to the repository.
-on: [push]
-env:
-  HELM_VERSION: "v3.9.0"
-  K8S_TARGET_VERSION: "v1.22.0"
-
-jobs:
- api-deprecations-test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check-out repo
-        uses: actions/checkout@v2
-
-      - uses: azure/setup-helm@v1
-        with:
-          version: $HELM_VERSION
-        id: install
-
-      - uses: cpanato/kubepug-installer@v1.0.0
-
-      - name: Run Kubepug with your Helm Charts Repository
-        run: |
-          find charts -mindepth 1 -maxdepth 1 -type d | xargs -t -n1 -I% /bin/bash -c 'helm template % --api-versions ${K8S_TARGET_VERSION} | kubepug --error-on-deprecated --error-on-deleted --k8s-version ${K8S_TARGET_VERSION} --input-file /dev/stdin'
 ```
 
 ## Screenshot
